@@ -402,6 +402,7 @@ case 'get_transactions':
         WHERE t.account_id = (
             SELECT id FROM accounts WHERE user_id = ? LIMIT 1
         )
+        AND (t.reference IS NULL OR t.reference NOT LIKE 'SEED%')
  
         ORDER BY t.created_at DESC
     ";
@@ -485,7 +486,85 @@ case 'get_transactions':
         break;
 
     case 'internal_transfer':
-        json_response("error", "Bank transfers are no longer available. Use crypto deposit or crypto withdrawal.");
+        $user = require_auth();
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['receiver_account_number']) || empty($data['amount']) || empty($data['pin'])) {
+            json_response("error", "Missing transfer details");
+        }
+
+        $db = Database::getInstance()->getConnection();
+
+        $stmt = $db->prepare("SELECT pin_hash FROM users WHERE id = ?");
+        $stmt->bind_param("i", $user['sub']);
+        $stmt->execute();
+        $u = $stmt->get_result()->fetch_assoc();
+        if (!Security::verifyData($data['pin'], $u['pin_hash'] ?? '')) {
+            json_response("error", "Invalid transaction PIN");
+        }
+
+        $stmt1 = $db->prepare("SELECT id, balance, kyc_tier FROM accounts WHERE user_id = ?");
+        $stmt1->bind_param("i", $user['sub']);
+        $stmt1->execute();
+        $sender = $stmt1->get_result()->fetch_assoc();
+        if (!$sender) json_response("error", "Sender account not found");
+
+        $amount = (float)$data['amount'];
+        if ($amount <= 0) json_response("error", "Enter a valid amount");
+        if ((float)$sender['balance'] < $amount) json_response("error", "Insufficient balance");
+
+        $receiver_acc_number = trim($data['receiver_account_number']);
+        $stmt2 = $db->prepare("SELECT id, balance, status, user_id FROM accounts WHERE account_number = ?");
+        $stmt2->bind_param("s", $receiver_acc_number);
+        $stmt2->execute();
+        $receiver = $stmt2->get_result()->fetch_assoc();
+        if (!$receiver) json_response("error", "Receiver account not found");
+        if ($receiver['id'] == $sender['id']) json_response("error", "Cannot transfer to self");
+        if ($receiver['status'] === 'suspended' || $receiver['status'] === 'restricted' || $receiver['status'] === 'frozen') {
+            json_response("error", "The account you're trying to send money to has been suspended");
+        }
+
+        $db->begin_transaction();
+        try {
+            $ref = "P2P" . time() . strtoupper(bin2hex(random_bytes(3)));
+            $narration = !empty($data['narration']) ? $data['narration'] : 'User Transfer';
+
+            // Hold funds from sender immediately
+            $new_sender_balance = (float)$sender['balance'] - $amount;
+            $stmt_upd = $db->prepare("UPDATE accounts SET balance = ? WHERE id = ?");
+            $stmt_upd->bind_param("di", $new_sender_balance, $sender['id']);
+            $stmt_upd->execute();
+
+            // Sender debit transaction (pending)
+            $stmt_debit = $db->prepare("INSERT INTO transactions (account_id, type, channel, amount, balance_after, narration, reference, counterparty_account_id, status) VALUES (?, 'debit', 'internal_transfer', ?, ?, ?, ?, ?, 'pending')");
+            $stmt_debit->bind_param("iddssi", $sender['id'], $amount, $new_sender_balance, $narration, $ref, $receiver['id']);
+            $stmt_debit->execute();
+
+            // Receiver credit transaction (pending, not yet credited to balance)
+            $bal_after_r = (float)$receiver['balance'];
+            $ref_c = $ref . "_C";
+            $stmt_credit = $db->prepare("INSERT INTO transactions (account_id, type, channel, amount, balance_after, narration, reference, counterparty_account_id, status) VALUES (?, 'credit', 'internal_transfer', ?, ?, ?, ?, ?, 'pending')");
+            $stmt_credit->bind_param("iddssi", $receiver['id'], $amount, $bal_after_r, $narration, $ref_c, $sender['id']);
+            $stmt_credit->execute();
+
+            // Notify receiver of incoming pending transfer
+            $notif_title = "Incoming Transfer Pending: $" . number_format($amount, 2);
+            $notif_msg = "You have an incoming transfer of $" . number_format($amount, 2) . " from account " . $sender['id'] . " (pending admin approval).";
+            // Resolve sender account number for message
+            $stmt_sa = $db->prepare("SELECT account_number FROM accounts WHERE id = ?");
+            $stmt_sa->bind_param("i", $sender['id']);
+            $stmt_sa->execute();
+            $sa = $stmt_sa->get_result()->fetch_assoc();
+            $notif_msg = "You have an incoming transfer of $" . number_format($amount, 2) . " from account " . ($sa['account_number'] ?? '') . " (pending admin approval).";
+            $stmt_notif = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'credit', ?, ?)");
+            $stmt_notif->bind_param("iss", $receiver['user_id'], $notif_title, $notif_msg);
+            $stmt_notif->execute();
+
+            $db->commit();
+            json_response("success", "Transfer submitted and pending admin approval", ["reference" => $ref, "status" => "pending"]);
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Transfer failed: " . $e->getMessage());
+        }
         break;
 
     case 'internal_transfer_disabled':
@@ -1395,6 +1474,7 @@ case 'get_transactions':
                            JOIN users u ON a.user_id = u.id
                            LEFT JOIN accounts cp_a ON t.counterparty_account_id = cp_a.id
                            LEFT JOIN users cp_u ON cp_a.user_id = cp_u.id
+                           WHERE (t.reference IS NULL OR t.reference NOT LIKE 'SEED%')
                            ORDER BY t.created_at DESC");
         $txs = [];
         while ($row = $res->fetch_assoc()) {
@@ -1907,6 +1987,155 @@ case 'get_transactions':
         } catch (Exception $e) {
             $db->rollback();
             json_response("error", "Failed to decline withdrawal: " . $e->getMessage());
+        }
+        break;
+
+    case 'admin_get_pending_transfers':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $db = Database::getInstance()->getConnection();
+        $res = $db->query("SELECT t.id as transaction_id, t.account_id, t.amount, t.narration, t.reference, t.status, t.created_at,
+                                  a.account_number, u.id as user_id, u.full_name, u.email,
+                                  cp_a.account_number as counterparty_account, cp_u.full_name as counterparty_name
+                           FROM transactions t
+                           JOIN accounts a ON t.account_id = a.id
+                           JOIN users u ON a.user_id = u.id
+                           LEFT JOIN accounts cp_a ON t.counterparty_account_id = cp_a.id
+                           LEFT JOIN users cp_u ON cp_a.user_id = cp_u.id
+                           WHERE t.channel = 'internal_transfer' AND t.status = 'pending' AND t.type = 'debit'
+                           ORDER BY t.created_at DESC");
+        $rows = [];
+        if ($res) {
+            while ($row = $res->fetch_assoc()) { $rows[] = $row; }
+        }
+        json_response("success", "Pending transfers", $rows);
+        break;
+
+    case 'admin_approve_transfer':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['transaction_id'])) json_response("error", "Transaction ID is required");
+
+        $db = Database::getInstance()->getConnection();
+        $db->begin_transaction();
+        try {
+            $stmt = $db->prepare("SELECT t.id, t.account_id, t.amount, t.reference, t.status, t.counterparty_account_id, a.user_id FROM transactions t JOIN accounts a ON t.account_id = a.id WHERE t.id = ?");
+            $stmt->bind_param("i", $data['transaction_id']);
+            $stmt->execute();
+            $tx = $stmt->get_result()->fetch_assoc();
+            if (!$tx) throw new Exception("Transfer transaction not found");
+            if ($tx['status'] !== 'pending') throw new Exception("Transaction is not pending");
+
+            $receiver_account_id = (int)$tx['counterparty_account_id'];
+            $ref_c = $tx['reference'] . "_C";
+
+            // Credit receiver balance now
+            $stmt_upd = $db->prepare("UPDATE accounts SET balance = balance + ? WHERE id = ?");
+            $stmt_upd->bind_param("di", $tx['amount'], $receiver_account_id);
+            $stmt_upd->execute();
+
+            // Mark both transactions completed
+            $stmt_tx1 = $db->prepare("UPDATE transactions SET status = 'completed' WHERE id = ?");
+            $stmt_tx1->bind_param("i", $tx['id']);
+            $stmt_tx1->execute();
+
+            // update receiver credit tx balance_after to reflect credited balance
+            $stmt_bal = $db->prepare("SELECT balance FROM accounts WHERE id = ?");
+            $stmt_bal->bind_param("i", $receiver_account_id);
+            $stmt_bal->execute();
+            $rb = $stmt_bal->get_result()->fetch_assoc();
+            $stmt_upd2 = $db->prepare("UPDATE transactions SET status = 'completed', balance_after = ? WHERE reference = ? AND status = 'pending'");
+            $stmt_upd2->bind_param("ds", $rb['balance'], $ref_c);
+            $stmt_upd2->execute();
+
+            // Notify sender
+            $notif_title_s = "Transfer Approved: $" . number_format($tx['amount'], 2);
+            $notif_msg_s = "Your transfer of $" . number_format($tx['amount'], 2) . " has been approved.";
+            $stmt_notif_s = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'debit', ?, ?)");
+            $stmt_notif_s->bind_param("iss", $tx['user_id'], $notif_title_s, $notif_msg_s);
+            $stmt_notif_s->execute();
+
+            // Notify receiver
+            $stmt_ru = $db->prepare("SELECT user_id FROM accounts WHERE id = ?");
+            $stmt_ru->bind_param("i", $receiver_account_id);
+            $stmt_ru->execute();
+            $ru = $stmt_ru->get_result()->fetch_assoc();
+            $notif_title_r = "Transfer Received: $" . number_format($tx['amount'], 2);
+            $notif_msg_r = "You have received $" . number_format($tx['amount'], 2) . " (transfer approved).";
+            $stmt_notif_r = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'credit', ?, ?)");
+            $stmt_notif_r->bind_param("iss", $ru['user_id'], $notif_title_r, $notif_msg_r);
+            $stmt_notif_r->execute();
+
+            $db->commit();
+            json_response("success", "Transfer approved");
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Failed to approve transfer: " . $e->getMessage());
+        }
+        break;
+
+    case 'admin_reject_transfer':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['transaction_id'])) json_response("error", "Transaction ID is required");
+
+        $db = Database::getInstance()->getConnection();
+        $db->begin_transaction();
+        try {
+            $stmt = $db->prepare("SELECT t.id, t.account_id, t.amount, t.reference, t.status, t.counterparty_account_id, a.user_id FROM transactions t JOIN accounts a ON t.account_id = a.id WHERE t.id = ?");
+            $stmt->bind_param("i", $data['transaction_id']);
+            $stmt->execute();
+            $tx = $stmt->get_result()->fetch_assoc();
+            if (!$tx) throw new Exception("Transfer transaction not found");
+            if ($tx['status'] !== 'pending') throw new Exception("Transaction is not pending");
+
+            $receiver_account_id = (int)$tx['counterparty_account_id'];
+            $ref_c = $tx['reference'] . "_C";
+
+            // Refund held amount to sender
+            $stmt_refund = $db->prepare("UPDATE accounts SET balance = balance + ? WHERE id = ?");
+            $stmt_refund->bind_param("di", $tx['amount'], $tx['account_id']);
+            $stmt_refund->execute();
+
+            // Mark both transactions failed
+            $stmt_tx1 = $db->prepare("UPDATE transactions SET status = 'failed' WHERE id = ?");
+            $stmt_tx1->bind_param("i", $tx['id']);
+            $stmt_tx1->execute();
+
+            $stmt_tx2 = $db->prepare("UPDATE transactions SET status = 'failed' WHERE reference = ? AND status = 'pending'");
+            $stmt_tx2->bind_param("s", $ref_c);
+            $stmt_tx2->execute();
+
+            $reason = $data['reason'] ?? "Transfer could not be processed.";
+
+            // Notify sender
+            $notif_title_s = "Transfer Declined: $" . number_format($tx['amount'], 2);
+            $notif_msg_s = "Your transfer of $" . number_format($tx['amount'], 2) . " was declined and the funds were returned. Reason: " . $reason;
+            $stmt_notif_s = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'debit', ?, ?)");
+            $stmt_notif_s->bind_param("iss", $tx['user_id'], $notif_title_s, $notif_msg_s);
+            $stmt_notif_s->execute();
+
+            // Notify receiver
+            $stmt_ru = $db->prepare("SELECT user_id FROM accounts WHERE id = ?");
+            $stmt_ru->bind_param("i", $receiver_account_id);
+            $stmt_ru->execute();
+            $ru = $stmt_ru->get_result()->fetch_assoc();
+            $notif_title_r = "Incoming Transfer Cancelled: $" . number_format($tx['amount'], 2);
+            $notif_msg_r = "The pending transfer of $" . number_format($tx['amount'], 2) . " was cancelled by the bank.";
+            $stmt_notif_r = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'credit', ?, ?)");
+            $stmt_notif_r->bind_param("iss", $ru['user_id'], $notif_title_r, $notif_msg_r);
+            $stmt_notif_r->execute();
+
+            $db->commit();
+            json_response("success", "Transfer declined and funds refunded");
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Failed to decline transfer: " . $e->getMessage());
         }
         break;
 

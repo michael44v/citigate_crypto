@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { LayoutDashboard, Users, ShieldCheck, Activity, AlertTriangle, ArrowLeft, Menu, X, RefreshCcw, CreditCard, ArrowDownCircle, ArrowUpCircle, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldCheck, Activity, AlertTriangle, ArrowLeft, Menu, X, RefreshCcw, CreditCard, ArrowDownCircle, ArrowUpCircle, Send, LogOut } from 'lucide-react';
 
 const AdminLayout = () => {
   const { user, loading, logout } = useAuth();
@@ -25,6 +25,7 @@ const AdminLayout = () => {
     { name: 'Users', path: '/admin/users', icon: Users },
     { name: 'Deposits Approval', path: '/admin/deposits', icon: ArrowDownCircle },
     { name: 'Withdrawals', path: '/admin/withdrawals', icon: ArrowUpCircle },
+    { name: 'Transfer Approvals', path: '/admin/transfers', icon: Send },
     { name: 'Virtual Cards', path: '/admin/virtual-cards', icon: CreditCard },
     { name: 'Custom Accounts', path: '/admin/custom-accounts', icon: ShieldCheck },
     { name: 'KYC Queue', path: '/admin/kyc', icon: ShieldCheck },
