@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from '../api/axios';
 import toast from 'react-hot-toast';
-import { Shield, ArrowRight, Lock, Phone, Mail, MapPin, ChevronRight, CheckCircle, Bitcoin, Wallet, ArrowUpFromLine, ArrowDownToLine, UserPlus } from 'lucide-react';
+import { Shield, ArrowRight, Lock, Phone, Mail, MapPin, ChevronRight, CheckCircle, Bitcoin, Wallet, ArrowUpFromLine, ArrowDownToLine, UserPlus, Send, Clock } from 'lucide-react';
 import MeridianLogo from '../components/ui/MeridianLogo';
 
 const VintageLandingPage = () => {
@@ -460,6 +460,53 @@ const VintageLandingPage = () => {
         </div>
       </section>
 
+      {/* How It Works */}
+      <section id="how-it-works" className="py-16 px-6 bg-white border-b border-[#e2dac8]">
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="text-center space-y-3 max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold font-serif text-[#0b2b1a]">How It Works</h2>
+            <p className="text-sm text-slate-600 font-sans">
+              Three simple steps to fund your account with crypto.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 font-sans">
+            <div className="text-center space-y-3 px-4">
+              <div className="w-14 h-14 mx-auto bg-[#0b2b1a] text-[#d4af37] rounded-full flex items-center justify-center shadow">
+                <UserPlus size={26} />
+              </div>
+              <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-[#d4af37]">Step 1</span>
+              <h3 className="text-lg font-bold font-serif text-[#0b2b1a]">Create your account</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Sign up with your name, email and phone number. Verify your email to get started.
+              </p>
+            </div>
+
+            <div className="text-center space-y-3 px-4">
+              <div className="w-14 h-14 mx-auto bg-[#0b2b1a] text-[#d4af37] rounded-full flex items-center justify-center shadow">
+                <Send size={26} />
+              </div>
+              <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-[#d4af37]">Step 2</span>
+              <h3 className="text-lg font-bold font-serif text-[#0b2b1a]">Send your crypto</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Choose BTC, USDT or BNB, copy your wallet address and send your funds. Add the transaction hash as proof.
+              </p>
+            </div>
+
+            <div className="text-center space-y-3 px-4">
+              <div className="w-14 h-14 mx-auto bg-[#0b2b1a] text-[#d4af37] rounded-full flex items-center justify-center shadow">
+                <Clock size={26} />
+              </div>
+              <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-[#d4af37]">Step 3</span>
+              <h3 className="text-lg font-bold font-serif text-[#0b2b1a]">Get credited</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Our team checks your deposit. Once approved, your balance updates and you can withdraw.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Featured Services / Information Grid */}
       <section id="services" className="py-16 px-6 bg-[#f4f0e6] border-y border-[#e2dac8]">
         <div className="max-w-7xl mx-auto space-y-12">
@@ -509,6 +556,32 @@ const VintageLandingPage = () => {
                 Contact Support <ChevronRight size={14} />
               </a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Band */}
+      <section className="bg-[#0b2b1a] text-white py-14 px-6">
+        <div className="max-w-4xl mx-auto text-center space-y-5">
+          <h2 className="text-3xl font-bold font-serif text-white">Ready to bank with crypto?</h2>
+          <p className="text-sm text-emerald-100/80 font-sans max-w-xl mx-auto">
+            Open your CitiGate Bank account and make your first crypto deposit in minutes.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <a
+              href="#auth-section"
+              onClick={() => setAuthMode('signup')}
+              className="px-8 py-3.5 bg-[#d4af37] hover:bg-[#b59226] text-[#0b2b1a] font-sans font-bold text-sm rounded shadow-lg transition-all flex items-center gap-2"
+            >
+              Open an Account <ArrowRight size={16} />
+            </a>
+            <a
+              href="#auth-section"
+              onClick={() => setAuthMode('signin')}
+              className="px-6 py-3.5 bg-[#134e32] hover:bg-[#1a613f] text-white font-sans font-semibold text-sm rounded border border-[#287950] transition-all"
+            >
+              Sign In
+            </a>
           </div>
         </div>
       </section>
