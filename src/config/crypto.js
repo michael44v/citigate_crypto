@@ -5,7 +5,7 @@ export const CRYPTO_ASSETS = [
     symbol: 'BTC',
     name: 'Bitcoin',
     network: 'Bitcoin',
-    address: 'bc1qjt6ju5vzg4leg768nxr4ldaq0rccxdqqr6mtak',
+    address: 'bc1q6mjp379hc6luvpph8tft3l5sf3fy9gwsz4xt8e',
     color: '#f7931a',
   },
   {
@@ -19,7 +19,7 @@ export const CRYPTO_ASSETS = [
     symbol: 'BNB',
     name: 'BNB',
     network: 'BEP20 (BSC)',
-    address: 'BNB_ADDRESS_TO_BE_PROVIDED',
+    address: '0x19eA90b68255568265C54793bbf8B153E325A8c7',
     color: '#f3ba2f',
   },
 ];
