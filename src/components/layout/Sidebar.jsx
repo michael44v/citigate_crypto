@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard,
-  SendHorizontal,
+  ArrowUpFromLine,
   Download,
   PiggyBank,
   History,
@@ -20,8 +20,8 @@ const Sidebar = ({ open, onClose }) => {
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Send Money', path: '/transfer/send', icon: SendHorizontal },
     { name: 'Deposit', path: '/deposit', icon: Download },
+    { name: 'Withdraw', path: '/withdraw', icon: ArrowUpFromLine },
     { name: 'Savings', path: '/savings', icon: PiggyBank },
     { name: 'History', path: '/history', icon: History },
     { name: 'Account', path: '/account', icon: CreditCard },

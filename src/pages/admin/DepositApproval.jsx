@@ -72,7 +72,7 @@ const DepositApproval = () => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-chase-navy">Deposit Approvals</h1>
-          <p className="text-xs text-gray-500">Review, approve or decline pending user card & crypto deposits.</p>
+          <p className="text-xs text-gray-500">Review, approve or decline pending crypto deposits (BTC, USDT, BNB).</p>
         </div>
         <button
           onClick={fetchPendingDeposits}
