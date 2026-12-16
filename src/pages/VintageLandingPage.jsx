@@ -99,7 +99,7 @@ const VintageLandingPage = () => {
       <header className="bg-[#0b2b1a] text-white border-b border-[#1b432a]">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <MeridianLogo size="md" variant="light" />
+            <MeridianLogo size="md" variant="light" subtitle="CitiGate Crypto" />
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-sans font-medium text-emerald-100/80">
@@ -144,7 +144,7 @@ const VintageLandingPage = () => {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
             <span className="inline-block px-3 py-1 bg-[#134e32] text-[#d4af37] text-xs font-sans uppercase font-bold tracking-widest rounded border border-[#236845]">
-              Crypto Banking • BTC • USDT • BNB
+              CitiGate Crypto • BTC • USDT • BNB
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-white font-serif">
               Your Crypto. Your Bank. One Secure Account.
@@ -212,7 +212,7 @@ const VintageLandingPage = () => {
                     <Lock size={22} />
                   </div>
                   <h2 className="text-xl font-bold font-serif text-[#0b2b1a]">Secure Crypto Banking</h2>
-                  <p className="text-xs text-slate-500 font-sans">Enter your CitiGate Bank credentials to sign in</p>
+                  <p className="text-xs text-slate-500 font-sans">Enter your CitiGate Crypto credentials to sign in</p>
                 </div>
 
                 <form onSubmit={handleLoginSubmit} className="space-y-4 font-sans">
@@ -274,7 +274,7 @@ const VintageLandingPage = () => {
                     disabled={loginLoading}
                     className="w-full py-3.5 bg-[#0b2b1a] hover:bg-[#134e32] text-white font-bold text-sm rounded shadow transition-all flex items-center justify-center gap-2 uppercase tracking-wider"
                   >
-                    {loginLoading ? 'Authenticating...' : 'Sign In To CitiGate Account'}
+                    {loginLoading ? 'Authenticating...' : 'Sign In To CitiGate Crypto'}
                   </button>
                 </form>
               </div>
@@ -391,7 +391,7 @@ const VintageLandingPage = () => {
                       )}
 
                       <div className="p-3 bg-emerald-50/60 rounded border border-emerald-200/60 text-[11px] text-slate-600 leading-relaxed">
-                        By creating an account, you agree to CitiGate Bank's Terms of Service and Privacy Policy.
+                        By creating an account, you agree to CitiGate Crypto's Terms of Service and Privacy Policy.
                       </div>
 
                       <div className="flex gap-2 pt-2">
@@ -565,7 +565,7 @@ const VintageLandingPage = () => {
         <div className="max-w-4xl mx-auto text-center space-y-5">
           <h2 className="text-3xl font-bold font-serif text-white">Ready to bank with crypto?</h2>
           <p className="text-sm text-emerald-100/80 font-sans max-w-xl mx-auto">
-            Open your CitiGate Bank account and make your first crypto deposit in minutes.
+            Open your CitiGate Crypto account and make your first crypto deposit in minutes.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <a
@@ -648,7 +648,7 @@ const VintageLandingPage = () => {
               <div>
                 <h2 className="text-2xl font-bold font-serif text-[#0b2b1a]">Get in touch</h2>
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Our CitiGate Bank support team is ready to answer all your questions about crypto deposits and withdrawals.
+                  Our CitiGate Crypto support team is ready to answer all your questions about crypto deposits and withdrawals.
                 </p>
               </div>
 
@@ -687,7 +687,7 @@ const VintageLandingPage = () => {
       {/* Classic Footer */}
       <footer className="bg-[#071d11] text-slate-400 py-8 px-6 border-t border-[#133c24] font-sans text-xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} CitiGate Bank. Crypto banking services. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} CitiGate Crypto. Crypto banking services. All rights reserved.</p>
           <div className="flex gap-6 text-slate-400">
             <a href="#" className="hover:text-white">Privacy Policy</a>
             <a href="#" className="hover:text-white">Terms of Service</a>

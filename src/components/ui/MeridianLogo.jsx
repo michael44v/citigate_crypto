@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const MeridianLogo = ({ className = "h-10 w-auto", iconOnly = false, variant = "light" }) => {
+export const MeridianLogo = ({ className = "h-10 w-auto", iconOnly = false, variant = "light", subtitle = "CitiGate Bank • Est. 1898" }) => {
   const isLight = variant === "light"; // light text for dark backgrounds
   const textColor = isLight ? "text-amber-100" : "text-emerald-950";
   const subTextColor = isLight ? "text-amber-400/80" : "text-emerald-700";
@@ -43,7 +43,7 @@ export const MeridianLogo = ({ className = "h-10 w-auto", iconOnly = false, vari
             CITIGATE
           </span>
           <span className={`font-serif text-[10px] uppercase tracking-[0.25em] font-medium ${subTextColor}`}>
-            CitiGate Bank • Est. 1898
+            {subtitle}
           </span>
         </div>
       )}
