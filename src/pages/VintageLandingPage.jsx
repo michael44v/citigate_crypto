@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from '../api/axios';
 import toast from 'react-hot-toast';
-import { Shield, ArrowRight, Lock, Phone, Mail, MapPin, ChevronRight, CheckCircle, Globe, UserPlus, UserCheck } from 'lucide-react';
+import { Shield, ArrowRight, Lock, Phone, Mail, MapPin, ChevronRight, CheckCircle, Bitcoin, Wallet, ArrowUpFromLine, ArrowDownToLine, UserPlus } from 'lucide-react';
 import MeridianLogo from '../components/ui/MeridianLogo';
 
 const VintageLandingPage = () => {
@@ -103,10 +103,9 @@ const VintageLandingPage = () => {
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-sans font-medium text-emerald-100/80">
-            <a href="#hero" className="hover:text-amber-300 transition-colors">Personal</a>
-            <a href="#services" className="hover:text-amber-300 transition-colors">Commercial</a>
-            <a href="#wealth" className="hover:text-amber-300 transition-colors">Wealth</a>
-            <a href="#about" className="hover:text-amber-300 transition-colors">About Us</a>
+            <a href="#hero" className="hover:text-amber-300 transition-colors">Home</a>
+            <a href="#coins" className="hover:text-amber-300 transition-colors">Assets</a>
+            <a href="#services" className="hover:text-amber-300 transition-colors">Features</a>
             <a href="#contact" className="hover:text-amber-300 transition-colors">Support</a>
           </nav>
 
@@ -145,14 +144,20 @@ const VintageLandingPage = () => {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
             <span className="inline-block px-3 py-1 bg-[#134e32] text-[#d4af37] text-xs font-sans uppercase font-bold tracking-widest rounded border border-[#236845]">
-              Est. 1898 • Premier Institutional Banking
+              Crypto Banking • BTC • USDT • BNB
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-white font-serif">
-              Timeless Trust, Modern Financial Excellence
+              Your Crypto. Your Bank. One Secure Account.
             </h1>
             <p className="text-lg text-emerald-100/90 max-w-xl font-sans font-light leading-relaxed">
-              Experience private wealth solutions and high-yield savings programs backed by over a century of banking integrity and security guarantees.
+              Deposit Bitcoin, USDT and BNB to your wallet address. Withdraw crypto to any wallet. Track every transaction from one simple dashboard, with every deposit reviewed by our team.
             </p>
+
+            <div className="flex flex-wrap items-center gap-6 justify-center lg:justify-start text-xs font-sans text-emerald-100/80">
+              <span className="flex items-center gap-2"><ArrowDownToLine size={16} className="text-[#d4af37]" /> Crypto deposits</span>
+              <span className="flex items-center gap-2"><ArrowUpFromLine size={16} className="text-[#d4af37]" /> Crypto withdrawals</span>
+              <span className="flex items-center gap-2"><Shield size={16} className="text-[#d4af37]" /> Admin-verified funding</span>
+            </div>
 
             <div className="pt-4 flex flex-wrap items-center gap-4 justify-center lg:justify-start">
               <a
@@ -166,7 +171,7 @@ const VintageLandingPage = () => {
                 href="#contact"
                 className="px-6 py-3.5 bg-[#134e32] hover:bg-[#1a613f] text-white font-sans font-semibold text-base rounded border border-[#287950] transition-all"
               >
-                Contact Advisor
+                Contact Support
               </a>
             </div>
           </div>
@@ -206,7 +211,7 @@ const VintageLandingPage = () => {
                   <div className="inline-flex items-center justify-center w-12 h-12 bg-emerald-50 text-[#0b2b1a] rounded-full mb-2 border border-emerald-200">
                     <Lock size={22} />
                   </div>
-                  <h2 className="text-xl font-bold font-serif text-[#0b2b1a]">Secure Online Banking</h2>
+                  <h2 className="text-xl font-bold font-serif text-[#0b2b1a]">Secure Crypto Banking</h2>
                   <p className="text-xs text-slate-500 font-sans">Enter your CitiGate Bank credentials to sign in</p>
                 </div>
 
@@ -269,7 +274,7 @@ const VintageLandingPage = () => {
                     disabled={loginLoading}
                     className="w-full py-3.5 bg-[#0b2b1a] hover:bg-[#134e32] text-white font-bold text-sm rounded shadow transition-all flex items-center justify-center gap-2 uppercase tracking-wider"
                   >
-                    {loginLoading ? 'Authenticating...' : 'Sign In To CitiGate Bank Account'}
+                    {loginLoading ? 'Authenticating...' : 'Sign In To CitiGate Account'}
                   </button>
                 </form>
               </div>
@@ -280,8 +285,8 @@ const VintageLandingPage = () => {
                   <div className="inline-flex items-center justify-center w-12 h-12 bg-amber-50 text-[#0b2b1a] rounded-full mb-2 border border-amber-200">
                     <UserPlus size={22} />
                   </div>
-                  <h2 className="text-xl font-bold font-serif text-[#0b2b1a]">Open an Account</h2>
-                  <p className="text-xs text-slate-500 font-sans">Join thousands of institutional clients worldwide</p>
+                  <h2 className="text-xl font-bold font-serif text-[#0b2b1a]">Open a Crypto Account</h2>
+                  <p className="text-xs text-slate-500 font-sans">Start depositing and withdrawing crypto today</p>
                 </div>
 
                 <form onSubmit={handleSignupSubmit} className="space-y-4 font-sans text-xs">
@@ -414,53 +419,94 @@ const VintageLandingPage = () => {
         </div>
       </section>
 
+      {/* Supported Coins */}
+      <section id="coins" className="py-14 px-6 bg-[#fdfbf7] border-b border-[#e2dac8]">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold font-serif text-[#0b2b1a]">Supported Crypto Assets</h2>
+            <p className="text-sm text-slate-600 font-sans">
+              Deposit and withdraw the coins you use most.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 font-sans">
+            <div className="bg-white p-6 rounded-xl border border-amber-200/60 shadow-sm flex items-center gap-4">
+              <div className="w-12 h-12 rounded-lg bg-[#f7931a]/15 text-[#f7931a] flex items-center justify-center">
+                <Bitcoin size={26} />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#0b2b1a] text-lg">Bitcoin (BTC)</h3>
+                <p className="text-xs text-slate-500">Bitcoin network</p>
+              </div>
+            </div>
+            <div className="bg-white p-6 rounded-xl border border-amber-200/60 shadow-sm flex items-center gap-4">
+              <div className="w-12 h-12 rounded-lg bg-[#26a17b]/15 text-[#26a17b] flex items-center justify-center">
+                <Wallet size={26} />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#0b2b1a] text-lg">Tether (USDT)</h3>
+                <p className="text-xs text-slate-500">USDT stablecoin</p>
+              </div>
+            </div>
+            <div className="bg-white p-6 rounded-xl border border-amber-200/60 shadow-sm flex items-center gap-4">
+              <div className="w-12 h-12 rounded-lg bg-[#f3ba2f]/20 text-[#b8860b] flex items-center justify-center">
+                <Wallet size={26} />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#0b2b1a] text-lg">BNB</h3>
+                <p className="text-xs text-slate-500">BNB network</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Featured Services / Information Grid */}
       <section id="services" className="py-16 px-6 bg-[#f4f0e6] border-y border-[#e2dac8]">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold font-serif text-[#0b2b1a]">Financial Excellence & Integrity</h2>
+            <h2 className="text-3xl font-bold font-serif text-[#0b2b1a]">Crypto Banking Made Simple</h2>
             <p className="text-sm text-slate-600 font-sans">
-              Tailored wealth management, personal financing solutions, and enterprise banking services backed by over a century of devotion to client prosperities.
+              A simple account for your digital assets. Deposit, withdraw and track your balance.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 font-sans">
             <div className="bg-white p-8 rounded-xl border border-amber-200/60 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center text-xl font-bold">
-                <Shield size={24} />
+              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center">
+                <ArrowDownToLine size={24} />
               </div>
-              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">High-Yield Savings</h3>
+              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">Crypto Deposits</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Maximize interest returns with guaranteed fixed APY rates and direct liquidity access anytime, anywhere.
+                Send BTC, USDT or BNB to your deposit address and upload proof. Our team verifies and credits your balance.
               </p>
               <a href="#auth-section" onClick={() => setAuthMode('signup')} className="inline-flex items-center text-xs font-bold text-[#134e32] hover:underline gap-1">
-                Learn More <ChevronRight size={14} />
+                Start Depositing <ChevronRight size={14} />
               </a>
             </div>
 
             <div className="bg-white p-8 rounded-xl border border-amber-200/60 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center text-xl font-bold">
-                <Globe size={24} />
+              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center">
+                <ArrowUpFromLine size={24} />
               </div>
-              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">International Transfers</h3>
+              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">Crypto Withdrawals</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Seamless multi-currency wire transfers and SWIFT integration across major global financial hubs.
+                Withdraw your balance as BTC, USDT or BNB to any wallet address, whenever you need it.
               </p>
               <a href="#auth-section" onClick={() => setAuthMode('signup')} className="inline-flex items-center text-xs font-bold text-[#134e32] hover:underline gap-1">
-                Explore Currency <ChevronRight size={14} />
+                Request Withdrawal <ChevronRight size={14} />
               </a>
             </div>
 
             <div className="bg-white p-8 rounded-xl border border-amber-200/60 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center text-xl font-bold">
+              <div className="w-12 h-12 bg-[#0b2b1a] text-[#d4af37] rounded-lg flex items-center justify-center">
                 <CheckCircle size={24} />
               </div>
-              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">Corporate Solutions</h3>
+              <h3 className="text-xl font-bold font-serif text-[#0b2b1a]">Reviewed Funding</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Dedicated treasury management, payroll protocols, and institutional asset protection tailored to your enterprise.
+                Every deposit is checked by our admin team before your balance is updated. Clear status on every transaction.
               </p>
               <a href="#contact" className="inline-flex items-center text-xs font-bold text-[#134e32] hover:underline gap-1">
-                Contact Business Team <ChevronRight size={14} />
+                Contact Support <ChevronRight size={14} />
               </a>
             </div>
           </div>
@@ -475,7 +521,7 @@ const VintageLandingPage = () => {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold font-serif text-[#0b2b1a]">Connect with us</h2>
-                <p className="text-xs text-slate-500 font-sans mt-1">Listening to what you have to say about our CitiGate Bank services matters to us.</p>
+                <p className="text-xs text-slate-500 font-sans mt-1">Questions about deposits or withdrawals? Send us a message.</p>
               </div>
 
               <form onSubmit={handleContactSubmit} className="space-y-4 font-sans text-sm">
@@ -529,7 +575,7 @@ const VintageLandingPage = () => {
               <div>
                 <h2 className="text-2xl font-bold font-serif text-[#0b2b1a]">Get in touch</h2>
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Whether you have a question about features, pricing, need a demo, or anything else, our CitiGate Bank support team is ready to answer all your questions.
+                  Our CitiGate Bank support team is ready to answer all your questions about crypto deposits and withdrawals.
                 </p>
               </div>
 
@@ -551,6 +597,14 @@ const VintageLandingPage = () => {
                     </a>
                   </div>
                 </div>
+
+                <div className="flex items-start gap-3">
+                  <Phone className="text-[#d4af37] shrink-0 mt-0.5" size={18} />
+                  <div>
+                    <h4 className="font-bold text-[#0b2b1a] uppercase">Support:</h4>
+                    <p className="text-slate-600">24/7 crypto support desk</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -560,11 +614,11 @@ const VintageLandingPage = () => {
       {/* Classic Footer */}
       <footer className="bg-[#071d11] text-slate-400 py-8 px-6 border-t border-[#133c24] font-sans text-xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} CitiGate Bank. All rights reserved. Member FDIC. Equal Housing Lender.</p>
+          <p>© {new Date().getFullYear()} CitiGate Bank. Crypto banking services. All rights reserved.</p>
           <div className="flex gap-6 text-slate-400">
             <a href="#" className="hover:text-white">Privacy Policy</a>
             <a href="#" className="hover:text-white">Terms of Service</a>
-            <a href="#" className="hover:text-white">Security & Fraud</a>
+            <a href="#" className="hover:text-white">Security</a>
           </div>
         </div>
       </footer>

@@ -485,6 +485,10 @@ case 'get_transactions':
         break;
 
     case 'internal_transfer':
+        json_response("error", "Bank transfers are no longer available. Use crypto deposit or crypto withdrawal.");
+        break;
+
+    case 'internal_transfer_disabled':
         $user = require_auth();
         $data = json_decode(file_get_contents("php://input"), true) ?? [];
         if (empty($data['receiver_account_number']) || empty($data['amount']) || empty($data['pin'])) {
@@ -681,29 +685,100 @@ case 'get_transactions':
     case 'deposit':
         $user = require_auth();
         $data = json_decode(file_get_contents("php://input"), true) ?? [];
-        if (empty($data['amount']) || empty($data['method'])) json_response("error", "Amount and method required");
+        if (empty($data['amount']) || empty($data['asset'])) json_response("error", "Amount and crypto asset are required");
+
+        $asset = strtoupper(trim($data['asset']));
+        if (!in_array($asset, ['BTC', 'USDT', 'BNB'])) json_response("error", "Unsupported crypto asset");
+        if ((float)$data['amount'] <= 0) json_response("error", "Enter a valid amount");
+
+        $network = trim($data['network'] ?? '');
+        $receipt_url = trim($data['receipt_url'] ?? '');
+        $tx_hash = trim($data['tx_hash'] ?? '');
 
         $db = Database::getInstance()->getConnection();
         $stmt1 = $db->prepare("SELECT id, balance FROM accounts WHERE user_id = ?");
         $stmt1->bind_param("i", $user['sub']);
         $stmt1->execute();
         $acc = $stmt1->get_result()->fetch_assoc();
+        if (!$acc) json_response("error", "Account not found");
 
         $db->begin_transaction();
         try {
             $ref = "DEP" . time() . strtoupper(bin2hex(random_bytes(3)));
             $bal_after = $acc['balance']; // Stays same until approved by admin
-            $narration = ($data['method'] === 'card') ? 'Card Deposit (Pending Approval)' : 'Crypto/Wire Deposit (Pending Approval)';
+            $narration = "Crypto Deposit - $asset" . ($network ? " ($network)" : "") . ($tx_hash ? " | TxHash: $tx_hash" : "") . " (Pending Approval)";
 
             $stmt3 = $db->prepare("INSERT INTO transactions (account_id, type, channel, amount, balance_after, narration, reference, status) VALUES (?, 'credit', 'deposit', ?, ?, ?, ?, 'pending')");
             $stmt3->bind_param("iddss", $acc['id'], $data['amount'], $bal_after, $narration, $ref);
             $stmt3->execute();
 
+            // Store the payment proof on the user's pending protocol so the admin panel can show it
+            if ($receipt_url !== '') {
+                $stmt_p = $db->prepare("SELECT id FROM swap_protocols WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1");
+                $stmt_p->bind_param("i", $user['sub']);
+                $stmt_p->execute();
+                $proto = $stmt_p->get_result()->fetch_assoc();
+                if ($proto) {
+                    $stmt_u = $db->prepare("UPDATE swap_protocols SET receipt_url = ?, uploaded_at = NOW() WHERE id = ?");
+                    $stmt_u->bind_param("si", $receipt_url, $proto['id']);
+                    $stmt_u->execute();
+                } else {
+                    $stmt_i = $db->prepare("INSERT INTO swap_protocols (user_id, type, status, receipt_url, uploaded_at, attempt_count) VALUES (?, 'internal', 'pending', ?, NOW(), 1)");
+                    $stmt_i->bind_param("is", $user['sub'], $receipt_url);
+                    $stmt_i->execute();
+                }
+            }
+
             $db->commit();
-            json_response("success", "Deposit initiated and pending admin approval");
+            json_response("success", "Crypto deposit submitted and pending admin approval", ["reference" => $ref]);
         } catch (Exception $e) {
             $db->rollback();
-            json_response("error", "Deposit failed");
+            json_response("error", "Deposit failed: " . $e->getMessage());
+        }
+        break;
+
+    case 'crypto_withdraw':
+        $user = require_auth();
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['amount']) || empty($data['asset']) || empty($data['wallet_address'])) {
+            json_response("error", "Amount, crypto asset and wallet address are required");
+        }
+
+        $asset = strtoupper(trim($data['asset']));
+        if (!in_array($asset, ['BTC', 'USDT', 'BNB'])) json_response("error", "Unsupported crypto asset");
+        $amount = (float)$data['amount'];
+        if ($amount <= 0) json_response("error", "Enter a valid amount");
+
+        $network = trim($data['network'] ?? '');
+        $address = trim($data['wallet_address']);
+
+        $db = Database::getInstance()->getConnection();
+        $stmt1 = $db->prepare("SELECT id, balance FROM accounts WHERE user_id = ?");
+        $stmt1->bind_param("i", $user['sub']);
+        $stmt1->execute();
+        $acc = $stmt1->get_result()->fetch_assoc();
+        if (!$acc) json_response("error", "Account not found");
+        if ((float)$acc['balance'] < $amount) json_response("error", "Insufficient balance");
+
+        $db->begin_transaction();
+        try {
+            $ref = "WDR" . time() . strtoupper(bin2hex(random_bytes(3)));
+            $new_balance = (float)$acc['balance'] - $amount;
+            $narration = "Crypto Withdrawal - $asset" . ($network ? " ($network)" : "") . " to $address (Pending Approval)";
+
+            $stmt_upd = $db->prepare("UPDATE accounts SET balance = ? WHERE id = ?");
+            $stmt_upd->bind_param("di", $new_balance, $acc['id']);
+            $stmt_upd->execute();
+
+            $stmt_tx = $db->prepare("INSERT INTO transactions (account_id, type, channel, amount, balance_after, narration, reference, status) VALUES (?, 'debit', 'external_transfer', ?, ?, ?, ?, 'pending')");
+            $stmt_tx->bind_param("iddss", $acc['id'], $amount, $new_balance, $narration, $ref);
+            $stmt_tx->execute();
+
+            $db->commit();
+            json_response("success", "Crypto withdrawal request submitted and pending admin approval", ["reference" => $ref]);
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Withdrawal failed: " . $e->getMessage());
         }
         break;
 
@@ -1452,6 +1527,13 @@ case 'get_transactions':
             $stmt3->bind_param("isddss", $acc['id'], $data['type'], $amount, $new_balance, $narration, $ref);
             $stmt3->execute();
 
+            // Notify the user about the balance change
+            $notif_title = ($data['type'] === 'credit' ? "Funds Added: $" : "Funds Deducted: $") . number_format($amount, 2);
+            $notif_msg = ($data['type'] === 'credit' ? "An admin has added $" : "An admin has deducted $") . number_format($amount, 2) . " " . ($data['type'] === 'credit' ? "to" : "from") . " your account balance.";
+            $stmt_notif = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'admin_message', ?, ?)");
+            $stmt_notif->bind_param("iss", $data['user_id'], $notif_title, $notif_msg);
+            $stmt_notif->execute();
+
             $db->commit();
             json_response("success", "Balance adjusted successfully");
         } catch (Exception $e) {
@@ -1730,6 +1812,101 @@ case 'get_transactions':
         } catch (Exception $e) {
             $db->rollback();
             json_response("error", "Failed to decline deposit: " . $e->getMessage());
+        }
+        break;
+
+    case 'admin_get_pending_withdrawals':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $db = Database::getInstance()->getConnection();
+        $res = $db->query("SELECT t.id as transaction_id, t.account_id, t.amount, t.narration, t.reference, t.channel, t.status, t.created_at,
+                                  a.account_number, a.balance, u.id as user_id, u.full_name, u.email
+                           FROM transactions t
+                           JOIN accounts a ON t.account_id = a.id
+                           JOIN users u ON a.user_id = u.id
+                           WHERE t.channel = 'external_transfer' AND t.status = 'pending' AND t.narration LIKE 'Crypto Withdrawal%'
+                           ORDER BY t.created_at DESC");
+        $rows = [];
+        if ($res) {
+            while ($row = $res->fetch_assoc()) { $rows[] = $row; }
+        }
+        json_response("success", "Pending withdrawals", $rows);
+        break;
+
+    case 'admin_approve_withdrawal':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['transaction_id'])) json_response("error", "Transaction ID is required");
+
+        $db = Database::getInstance()->getConnection();
+        $db->begin_transaction();
+        try {
+            $stmt = $db->prepare("SELECT t.id, t.amount, t.status, a.user_id FROM transactions t JOIN accounts a ON t.account_id = a.id WHERE t.id = ?");
+            $stmt->bind_param("i", $data['transaction_id']);
+            $stmt->execute();
+            $tx = $stmt->get_result()->fetch_assoc();
+            if (!$tx) throw new Exception("Withdrawal transaction not found");
+            if ($tx['status'] !== 'pending') throw new Exception("Transaction is not pending");
+
+            $stmt_tx = $db->prepare("UPDATE transactions SET status = 'completed' WHERE id = ?");
+            $stmt_tx->bind_param("i", $tx['id']);
+            $stmt_tx->execute();
+
+            $notif_title = "Withdrawal Approved: $" . number_format($tx['amount'], 2);
+            $notif_msg = "Your crypto withdrawal of $" . number_format($tx['amount'], 2) . " has been approved and sent.";
+            $stmt_notif = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'debit', ?, ?)");
+            $stmt_notif->bind_param("iss", $tx['user_id'], $notif_title, $notif_msg);
+            $stmt_notif->execute();
+
+            $db->commit();
+            json_response("success", "Withdrawal approved");
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Failed to approve withdrawal: " . $e->getMessage());
+        }
+        break;
+
+    case 'admin_reject_withdrawal':
+        $user = require_auth();
+        if ($user['role'] !== 'admin' && $user['role'] !== 'super_admin') json_response("error", "Forbidden");
+
+        $data = json_decode(file_get_contents("php://input"), true) ?? [];
+        if (empty($data['transaction_id'])) json_response("error", "Transaction ID is required");
+
+        $db = Database::getInstance()->getConnection();
+        $db->begin_transaction();
+        try {
+            $stmt = $db->prepare("SELECT t.id, t.account_id, t.amount, t.status, a.user_id FROM transactions t JOIN accounts a ON t.account_id = a.id WHERE t.id = ?");
+            $stmt->bind_param("i", $data['transaction_id']);
+            $stmt->execute();
+            $tx = $stmt->get_result()->fetch_assoc();
+            if (!$tx) throw new Exception("Withdrawal transaction not found");
+            if ($tx['status'] !== 'pending') throw new Exception("Transaction is not pending");
+
+            // Refund the held amount back to the user balance
+            $stmt_refund = $db->prepare("UPDATE accounts SET balance = balance + ? WHERE id = ?");
+            $stmt_refund->bind_param("di", $tx['amount'], $tx['account_id']);
+            $stmt_refund->execute();
+
+            $stmt_tx = $db->prepare("UPDATE transactions SET status = 'failed' WHERE id = ?");
+            $stmt_tx->bind_param("i", $tx['id']);
+            $stmt_tx->execute();
+
+            $reason = $data['reason'] ?? "Withdrawal could not be processed.";
+            $notif_title = "Withdrawal Declined: $" . number_format($tx['amount'], 2);
+            $notif_msg = "Your crypto withdrawal of $" . number_format($tx['amount'], 2) . " was declined and the funds were returned to your balance. Reason: " . $reason;
+            $stmt_notif = $db->prepare("INSERT INTO notifications (user_id, type, title, message) VALUES (?, 'deposit_rejected', ?, ?)");
+            $stmt_notif->bind_param("iss", $tx['user_id'], $notif_title, $notif_msg);
+            $stmt_notif->execute();
+
+            $db->commit();
+            json_response("success", "Withdrawal declined and funds refunded");
+        } catch (Exception $e) {
+            $db->rollback();
+            json_response("error", "Failed to decline withdrawal: " . $e->getMessage());
         }
         break;
 

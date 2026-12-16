@@ -7,7 +7,7 @@ import {
   Eye,
   EyeOff,
   Copy,
-  SendHorizontal,
+  ArrowUpFromLine,
   Download,
   PiggyBank,
   CreditCard,
@@ -115,8 +115,8 @@ const DashboardHome = () => {
   const tierColor = tierColors[kycTier] ?? '#f59e0b';
 
   const quickActions = [
-    { icon: SendHorizontal, label: 'Send',    sublabel: 'Transfer money',   path: '/transfer/send', accent: '#3b82f6' },
-    { icon: Download,       label: 'Deposit', sublabel: 'Add funds',        path: '/deposit',       accent: '#10b981' },
+    { icon: Download,       label: 'Deposit', sublabel: 'Crypto deposit',   path: '/deposit',       accent: '#10b981' },
+    { icon: ArrowUpFromLine, label: 'Withdraw', sublabel: 'Crypto payout',  path: '/withdraw',      accent: '#3b82f6' },
     { icon: PiggyBank,      label: 'Savings', sublabel: 'Goals & deposits', path: '/savings',       accent: '#f59e0b' },
     { icon: CreditCard,     label: 'Card',    sublabel: 'Virtual card',     path: '/account/card',  accent: '#8b5cf6' },
   ];
@@ -341,7 +341,7 @@ const DashboardHome = () => {
           ) : (
             <div className="py-16 text-center">
               <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center rounded-2xl bg-gray-100">
-                <SendHorizontal size={22} className="text-gray-300" />
+                <Download size={22} className="text-gray-300" />
               </div>
               <p className="text-sm text-gray-400">No transactions yet</p>
               <button

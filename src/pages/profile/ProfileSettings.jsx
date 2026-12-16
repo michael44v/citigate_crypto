@@ -123,26 +123,6 @@ const ProfileSettings = () => {
             </div>
           </section>
 
-          <section className="bg-white p-6 rounded-2xl border border-chase-border shadow-sm hidden md:block">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-chase-light rounded-lg text-chase-blue">
-                <Globe size={20} />
-              </div>
-              <h2 className="text-xl font-bold text-chase-navy">E Transfer</h2>
-            </div>
-
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl bg-gray-50 border border-gray-200">
-              <div>
-                <h4 className="font-bold text-chase-navy">External Bank Transfer</h4>
-                <p className="text-sm text-gray-500">Send money to other banks worldwide.</p>
-              </div>
-              <Link to="/transfer/send?type=external">
-                <Button variant="secondary">
-                  Start Transfer
-                </Button>
-              </Link>
-            </div>
-          </section>
         </div>
 
         <div className="space-y-6">

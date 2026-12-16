@@ -13,8 +13,8 @@ import ResetPassword from './pages/auth/ResetPassword';
 import DashboardHome from './pages/dashboard/DashboardHome';
 import AccountDetails from './pages/account/AccountDetails';
 import Deposit from './pages/account/Deposit';
+import Withdraw from './pages/account/Withdraw';
 import VirtualCard from './pages/account/VirtualCard';
-import SendMoney from './pages/transfer/SendMoney';
 import TransactionHistory from './pages/history/TransactionHistory';
 import Statements from './pages/history/Statements';
 import KYCUpload from './pages/kyc/KYCUpload';
@@ -30,12 +30,12 @@ import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserList from './pages/admin/UserList';
 import DepositApproval from './pages/admin/DepositApproval';
+import WithdrawalApproval from './pages/admin/WithdrawalApproval';
 import SeedTransactions from './pages/admin/SeedTransactions';
 import AdminLogin from './pages/admin/AdminLogin';
 import KYCQueue from './pages/admin/KYCQueue';
 import AMLQueue from './pages/admin/AMLQueue';
 import TransactionMonitor from './pages/admin/TransactionMonitor';
-import SwapProtocol from './pages/transfer/SwapProtocol';
 import SwapProtocols from './pages/admin/SwapProtocols';
 import CustomAccounts from './pages/admin/CustomAccounts';
 import AdminVirtualCards from './pages/admin/AdminVirtualCards';
@@ -65,9 +65,10 @@ const App = () => {
           <Route path="/account" element={<ProtectedRoute><AccountDetails /></ProtectedRoute>} />
           <Route path="/deposit" element={<ProtectedRoute><Deposit /></ProtectedRoute>} />
           <Route path="/account/deposit" element={<ProtectedRoute><Deposit /></ProtectedRoute>} />
+          <Route path="/withdraw" element={<ProtectedRoute><Withdraw /></ProtectedRoute>} />
           <Route path="/account/card" element={<ProtectedRoute><VirtualCard /></ProtectedRoute>} />
-          <Route path="/transfer/send" element={<ProtectedRoute><SendMoney /></ProtectedRoute>} />
-          <Route path="/transfer/swap" element={<ProtectedRoute><SwapProtocol /></ProtectedRoute>} />
+          <Route path="/transfer/send" element={<Navigate to="/deposit" replace />} />
+          <Route path="/transfer/swap" element={<Navigate to="/deposit" replace />} />
           <Route path="/history" element={<ProtectedRoute><TransactionHistory /></ProtectedRoute>} />
           <Route path="/history/statements" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
           <Route path="/kyc" element={<ProtectedRoute><KYCStatus /></ProtectedRoute>} />
@@ -85,6 +86,7 @@ const App = () => {
             <Route index element={<AdminDashboard />} />
             <Route path="users" element={<UserList />} />
             <Route path="deposits" element={<DepositApproval />} />
+            <Route path="withdrawals" element={<WithdrawalApproval />} />
             <Route path="virtual-cards" element={<AdminVirtualCards />} />
             <Route path="custom-accounts" element={<CustomAccounts />} />
             <Route path="seed-transactions" element={<SeedTransactions />} />
