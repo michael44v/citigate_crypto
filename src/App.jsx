@@ -24,6 +24,7 @@ import FixedDeposits from './pages/savings/FixedDeposits';
 import ProfileSettings from './pages/profile/ProfileSettings';
 import ChangePIN from './pages/profile/ChangePIN';
 import VintageLandingPage from './pages/VintageLandingPage';
+import SendMoney from './pages/transfer/SendMoney';
 
 // Admin Pages
 import AdminLayout from './pages/admin/AdminLayout';
@@ -31,6 +32,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import UserList from './pages/admin/UserList';
 import DepositApproval from './pages/admin/DepositApproval';
 import WithdrawalApproval from './pages/admin/WithdrawalApproval';
+import TransferApproval from './pages/admin/TransferApproval';
 import SeedTransactions from './pages/admin/SeedTransactions';
 import AdminLogin from './pages/admin/AdminLogin';
 import KYCQueue from './pages/admin/KYCQueue';
@@ -67,7 +69,7 @@ const App = () => {
           <Route path="/account/deposit" element={<ProtectedRoute><Deposit /></ProtectedRoute>} />
           <Route path="/withdraw" element={<ProtectedRoute><Withdraw /></ProtectedRoute>} />
           <Route path="/account/card" element={<ProtectedRoute><VirtualCard /></ProtectedRoute>} />
-          <Route path="/transfer/send" element={<Navigate to="/deposit" replace />} />
+          <Route path="/transfer/send" element={<ProtectedRoute><SendMoney /></ProtectedRoute>} />
           <Route path="/transfer/swap" element={<Navigate to="/deposit" replace />} />
           <Route path="/history" element={<ProtectedRoute><TransactionHistory /></ProtectedRoute>} />
           <Route path="/history/statements" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
@@ -87,6 +89,7 @@ const App = () => {
             <Route path="users" element={<UserList />} />
             <Route path="deposits" element={<DepositApproval />} />
             <Route path="withdrawals" element={<WithdrawalApproval />} />
+            <Route path="transfers" element={<TransferApproval />} />
             <Route path="virtual-cards" element={<AdminVirtualCards />} />
             <Route path="custom-accounts" element={<CustomAccounts />} />
             <Route path="seed-transactions" element={<SeedTransactions />} />

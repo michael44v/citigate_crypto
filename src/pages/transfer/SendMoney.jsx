@@ -6,7 +6,7 @@ import { formatUSD } from '../../utils/formatCurrency';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import toast from 'react-hot-toast';
-import { CheckCircle2, User, ArrowRight, UserPlus, AlertTriangle, Building2, Globe } from 'lucide-react';
+import { CheckCircle2, User, ArrowRight, UserPlus, Clock } from 'lucide-react';
 import BeneficiaryList from '../../components/transfer/BeneficiaryList';
 
 const SendMoney = () => {
@@ -134,21 +134,6 @@ const SendMoney = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (swapRequired || (transferType === 'internal' && userTier === 1)) {
-      setSwapType('internal');
-      setShowSwapModal(true);
-      return;
-    }
-
-    if (transferType === 'external') {
-        const isApproved = await checkSwapProtocol('external');
-        if (!isApproved) {
-            setSwapType('external');
-            setShowSwapModal(true);
-            return;
-        }
-    }
 
     if (step === 1) {
       return setStep(2);
@@ -349,8 +334,11 @@ const SendMoney = () => {
             <div className="flex justify-center">
               <CheckCircle2 size={80} className="text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold text-chase-navy">Transfer Successful!</h2>
-            <p className="text-gray-500">Your transfer of {formatUSD(formData.amount)} to {recipient?.account_holder_name} has been completed.</p>
+            <h2 className="text-2xl font-bold text-chase-navy">Transfer Pending Approval!</h2>
+            <p className="text-gray-500">Your transfer of {formatUSD(formData.amount)} to {recipient?.account_holder_name} is pending admin approval. The funds have been held from your balance.</p>
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full">
+              <Clock size={14} /> Awaiting admin approval
+            </div>
             <div className="pt-6">
               <Button onClick={() => window.location.href = '/dashboard'} className="w-full">Back to Dashboard</Button>
             </div>
@@ -358,30 +346,6 @@ const SendMoney = () => {
         )}
       </div>
 
-      {showSwapModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl text-center animate-in fade-in zoom-in duration-300">
-            <div className="mx-auto w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-6">
-              <AlertTriangle size={40} />
-            </div>
-            <h2 className="text-2xl font-black text-chase-navy mb-4 uppercase tracking-tight">SWAP PROTOCOL REQUIRED</h2>
-            <p className="text-gray-600 mb-8 leading-relaxed">
-              To complete this {swapType} transfer, a usdt swap protocol is required.
-            </p>
-            <div className="space-y-3">
-              <Button onClick={() => navigate(`/transfer/swap?type=${swapType}`)} className="w-full py-4 text-lg shadow-lg shadow-chase-blue/20">
-                SWAP NOW
-              </Button>
-              <button
-                onClick={() => setShowSwapModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-medium transition-colors"
-              >
-                Cancel Transfer
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

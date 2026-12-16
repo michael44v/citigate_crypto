@@ -122,6 +122,15 @@ const TransactionHistory = () => {
                           {isCredit ? <ArrowDownLeft size={12} /> : <ArrowUpRight size={12} />}
                           {tx.type}
                         </span>
+                        {tx.status && tx.status !== 'completed' && (
+                          <div className="mt-1">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              tx.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
+                            }`}>
+                              {tx.status}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className={`px-6 py-4 text-right font-bold ${isCredit ? 'text-green-600' : 'text-red-600'}`}>
                         {isCredit ? '+' : '-'}{formatUSD(tx.amount)}
