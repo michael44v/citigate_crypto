@@ -11,8 +11,8 @@ export const CRYPTO_ASSETS = [
   {
     symbol: 'USDT',
     name: 'Tether USD',
-    network: 'BEP20 (BSC)',
-    address: 'USDT_ADDRESS_TO_BE_PROVIDED',
+    network: 'ERC20 (Ethereum)',
+    address: '0x78C5e8BCb5e33d83d93f65463B4cc6F6773d18AE',
     color: '#26a17b',
   },
   {
